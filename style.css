@@ -1,0 +1,119 @@
+:root {
+  color-scheme: light;
+  --bg: #edf2e5;
+  --paper: #fffef9;
+  --ink: #303d2b;
+  --muted: #68745f;
+  --line: #dce5d3;
+  --green: #4e743b;
+  --green-dark: #365829;
+  --soft: #e6eedc;
+  --radius: 22px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: radial-gradient(ellipse at top, #f7f9ef 0%, var(--bg) 70%); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; font-size: 15px; line-height: 1.6; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, select:focus-visible, .choice:has(input:focus-visible) { outline: 3px solid #809b57; outline-offset: 3px; }
+button:disabled { cursor: default; }
+.app { width: min(100% - 32px, 680px); margin: 0 auto; padding: clamp(18px, 5vh, 52px) 0 24px; }
+.site-header { display: flex; align-items: center; gap: 11px; margin-bottom: 20px; }
+.site-header h1 { margin: 0; font-size: clamp(20px, 4vw, 27px); letter-spacing: .02em; }
+.calendar-icon { position: relative; height: 35px; width: 35px; display: grid; place-items: center; border: 2px solid #74935e; border-radius: 8px; background: #e1ead4; color: var(--green-dark); font-weight: 800; font-size: 19px; padding-top: 4px; }
+.calendar-icon::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 2px solid #74935e; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 40px #44573510; padding: clamp(18px, 4.6vw, 36px); }
+.section-heading { margin-bottom: 24px; }
+h2, h3, p { margin: 0; }
+h2 { font-size: 24px; line-height: 1.4; }
+h3 { font-size: 16px; margin: 24px 0 10px; }
+.section-heading p { color: var(--muted); margin-top: 6px; }
+.eyebrow { font-size: 13px; color: var(--green); font-weight: 700; margin: 0 0 5px !important; }
+fieldset { border: 0; margin: 0 0 24px; padding: 0; min-width: 0; }
+legend { font-weight: 700; margin-bottom: 9px; padding: 0; }
+.mode-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.level-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.level-grid .choice:last-child { grid-column: 1 / -1; }
+.choice { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 13px; cursor: pointer; background: #fafbf5; transition: background .15s, border-color .15s; min-width: 0; }
+.choice:has(input:checked) { background: #e7efde; border-color: #74965c; box-shadow: inset 0 0 0 1px #74965c; }
+.choice input { accent-color: var(--green); flex-shrink: 0; width: 17px; height: 17px; margin: 0; }
+.choice strong, .choice small { display: block; }
+.choice strong { font-size: 16px; }
+.choice small, .level-range { color: var(--muted); font-size: 12px; }
+.level-range { margin-left: auto; white-space: nowrap; }
+.primary, .secondary { border-radius: 12px; font-weight: 700; min-height: 48px; padding: 10px 16px; border: 1px solid transparent; transition: background .15s; }
+.primary { background: var(--green); color: white; }
+.primary:hover { background: var(--green-dark); }
+.secondary { border-color: var(--line); background: #f5f7ee; }
+.secondary:hover { background: var(--soft); }
+.wide { width: 100%; display: block; }
+.wide + .wide { margin-top: 10px; }
+.range-inputs { display: flex; gap: 14px; margin-bottom: 14px; }
+.range-inputs label { flex: 1; font-weight: 700; min-width: 0; }
+select { display: block; width: 100%; margin-top: 8px; min-height: 48px; padding: 8px 12px; border: 1px solid #bdcdb1; background: #f8faf3; border-radius: 10px; }
+.range-description { font-size: 14px; color: var(--muted); padding-bottom: 22px; }
+.error { color: #a04436; font-weight: 600; }
+.error:empty { display: none; }
+.game-top, .stats { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.game-top { font-size: 14px; font-weight: 600; }
+.game-top strong { font-size: 16px; }
+progress { display: block; width: 100%; height: 9px; appearance: none; border: 0; margin: 10px 0 13px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--soft); border-radius: 999px; }
+progress::-webkit-progress-value { background: #779b52; border-radius: 999px; }
+progress::-moz-progress-bar { background: #779b52; border-radius: 999px; }
+.stats { color: var(--muted); font-size: 13px; }
+.stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.date-board { margin: 20px 0; background: #f3f6eb; border: 1px solid #e2ead9; border-radius: 17px; padding: clamp(16px, 4vw, 28px) 10px; text-align: center; }
+.date-board p { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.date { display: inline-grid; grid-template-columns: 4ch auto 2ch auto 2ch auto; gap: .09em; align-items: baseline; font-size: clamp(31px, 8vw, 58px); font-variant-numeric: tabular-nums; line-height: 1.35; font-weight: 750; letter-spacing: -.025em; }
+.date .number { text-align: right; }
+.date .unit { font-size: .4em; letter-spacing: 0; font-weight: 600; }
+.weekday-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 7px; }
+.weekday-grid button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; border: 1px solid #d3e0c8; background: #e6eedb; border-radius: 12px; min-height: 76px; padding: 7px 0; }
+.weekday-grid button strong { font-size: clamp(20px, 5vw, 29px); line-height: 1.2; }
+.weekday-grid button small { font-size: 12px; color: #647559; }
+.weekday-grid button:not(:disabled):hover { background: #d2e3c4; border-color: #91a97d; }
+.weekday-grid button.used { background: #eeeae2; border-color: #e7e1d6; color: #857a6d; }
+.weekday-grid button.correct { background: #d0e4bc; border: 2px solid #5e833f; color: #304d24; opacity: 1; }
+.weekday-grid button:disabled:not(.used):not(.correct) { opacity: .48; }
+.feedback-area { min-height: 90px; text-align: center; padding: 17px 0 8px; }
+.feedback { font-size: 16px; font-weight: 600; color: var(--muted); }
+.feedback.good { color: var(--green-dark); font-size: 23px; }
+.feedback.close, .feedback.miss { color: #795739; font-size: 23px; }
+#answer-detail { font-size: 14px; margin-top: 3px; color: var(--muted); }
+.keyboard-hint { margin: 10px 0; text-align: center; color: var(--muted); font-size: 12px; }
+.quiet { display: block; margin: 10px auto 0; background: transparent; border: 0; border-bottom: 1px solid #a7b19e; padding: 3px 0; color: #64715d; font-size: 13px; }
+.score-board { border: 1px solid #dce6d1; background: #edf3e4; border-radius: 17px; padding: 16px; text-align: center; }
+.score-board strong { font-size: clamp(56px, 13vw, 84px); line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--green-dark); }
+.score-board span { color: var(--muted); font-size: 20px; }
+.score-board p { font-size: 13px; color: var(--muted); }
+.result-table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; text-align: left; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 6px; white-space: nowrap; }
+th { color: var(--muted); font-size: 12px; }
+td:last-child, th:last-child { text-align: right; }
+tr.unfinished { color: var(--muted); }
+.result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+#global-error { padding: 12px; }
+@media (max-width: 480px) {
+  .app { width: calc(100% - 20px); padding-top: 16px; }
+  .site-header { margin-bottom: 12px; }
+  .panel { border-radius: 17px; padding: 17px; }
+  .choice { padding: 9px; gap: 7px; }
+  .choice strong { font-size: 15px; }
+  .level-range { display: none; }
+  .weekday-grid { gap: 4px; }
+  .weekday-grid button { border-radius: 9px; min-height: 63px; }
+  .weekday-grid button small { font-size: 11px; }
+  .result-actions { grid-template-columns: 1fr; }
+  th, td { padding: 8px 4px; font-size: 12px; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .app { padding-top: 10px; }
+  .site-header { margin-bottom: 8px; }
+  .game-panel { padding-top: 15px; padding-bottom: 15px; }
+  .date-board { margin: 10px 0; padding: 10px; }
+  .weekday-grid button { min-height: 55px; }
+  .feedback-area { min-height: 60px; padding: 8px 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

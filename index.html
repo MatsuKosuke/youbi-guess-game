@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#edf2e5">
+  <title>曜日当てゲーム</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="site-header">
+      <span class="calendar-icon" aria-hidden="true">7</span>
+      <h1>曜日当てゲーム</h1>
+    </header>
+
+    <section id="mode-screen" class="panel" aria-labelledby="mode-heading">
+      <div class="section-heading">
+        <h2 id="mode-heading">プレイモード</h2>
+        <p>問題数と出題範囲を選んでください．</p>
+      </div>
+      <form id="mode-form">
+        <fieldset>
+          <legend>問題数</legend>
+          <div class="mode-grid">
+            <label class="choice mode-choice"><input type="radio" name="mode" value="10" checked><span><strong>通常モード</strong><small>10問・100点満点</small></span></label>
+            <label class="choice mode-choice"><input type="radio" name="mode" value="2"><span><strong>お試しモード</strong><small>2問・20点満点</small></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>難易度</legend>
+          <div class="level-grid">
+            <label class="choice level-choice"><input type="radio" name="level" value="1" checked><span><small>レベル1</small><strong>同月内</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="2"><span><small>レベル2</small><strong>同年内</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="3"><span><small>レベル3</small><strong>5年間</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="4"><span><small>レベル4</small><strong>10年間</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="5"><span><small>レベル5</small><strong>1970～2038年</strong></span></label>
+          </div>
+        </fieldset>
+        <button class="primary wide" type="submit">次へ <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+
+    <section id="range-screen" class="panel" hidden aria-labelledby="range-heading">
+      <div class="section-heading">
+        <p id="range-summary" class="eyebrow"></p>
+        <h2 id="range-heading">出題範囲</h2>
+        <p>練習したい期間を選んでください．</p>
+      </div>
+      <form id="range-form">
+        <div id="range-inputs" class="range-inputs">
+          <label id="year-label">年<select id="year-select"></select></label>
+          <label id="month-label">月<select id="month-select"></select></label>
+        </div>
+        <p id="range-description" class="range-description"></p>
+        <p id="range-error" class="error" role="alert"></p>
+        <button class="primary wide" type="submit">ゲームを始める</button>
+        <button id="back-button" class="secondary wide" type="button">戻る</button>
+      </form>
+    </section>
+
+    <section id="game-screen" class="panel game-panel" hidden aria-label="プレイ画面">
+      <div class="game-top">
+        <span id="game-summary"></span>
+        <strong id="question-number"></strong>
+      </div>
+      <progress id="progress" max="10" value="0" aria-label="終了した問題数"></progress>
+      <div class="stats">
+        <span>累計得点 <strong id="total-score">0</strong> 点</span>
+        <span>残り回答回数 <strong id="remaining">3</strong> 回</span>
+      </div>
+      <div class="date-board">
+        <p>この日は何曜日？</p>
+        <div id="question-date" class="date" aria-live="polite">
+          <span id="date-year" class="number"></span><span class="unit">年</span>
+          <span id="date-month" class="number"></span><span class="unit">月</span>
+          <span id="date-day" class="number"></span><span class="unit">日</span>
+        </div>
+      </div>
+      <div id="weekday-buttons" class="weekday-grid" aria-label="曜日を選択">
+        <button type="button" data-day="0"><strong>月</strong><small>1</small></button>
+        <button type="button" data-day="1"><strong>火</strong><small>2</small></button>
+        <button type="button" data-day="2"><strong>水</strong><small>3</small></button>
+        <button type="button" data-day="3"><strong>木</strong><small>4</small></button>
+        <button type="button" data-day="4"><strong>金</strong><small>5</small></button>
+        <button type="button" data-day="5"><strong>土</strong><small>6</small></button>
+        <button type="button" data-day="6"><strong>日</strong><small>7</small></button>
+      </div>
+      <div class="feedback-area" aria-live="polite" aria-atomic="true">
+        <p id="feedback" class="feedback">曜日を選択してください</p>
+        <p id="answer-detail"></p>
+      </div>
+      <button id="next-button" type="button" class="primary wide" hidden>次の問題 <span aria-hidden="true">→</span></button>
+      <p id="keyboard-hint" class="keyboard-hint">キーボード：1〜7で回答</p>
+      <button id="quit-button" class="quiet" type="button">途中で終了し結果画面へ</button>
+    </section>
+
+    <section id="result-screen" class="panel result-panel" hidden aria-labelledby="result-heading">
+      <div class="section-heading">
+        <p id="result-summary" class="eyebrow"></p>
+        <h2 id="result-heading">最終結果</h2>
+      </div>
+      <div class="score-board">
+        <div><strong id="final-score">0</strong><span id="max-score"> / 100点</span></div>
+        <p id="result-note"></p>
+      </div>
+      <h3>回答履歴</h3>
+      <div class="result-table-wrap">
+        <table>
+          <thead><tr><th>問</th><th>日付</th><th>正解</th><th>回答履歴</th><th>得点</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table>
+      </div>
+      <div class="result-actions">
+        <button id="replay-button" class="primary" type="button">同じ設定で再プレイ</button>
+        <button id="settings-button" class="secondary" type="button">設定画面へ</button>
+      </div>
+    </section>
+    <p id="global-error" role="alert" class="error"></p>
+  </main>
+</body>
+</html>
