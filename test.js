@@ -1,98 +1,157 @@
 "use strict";
 
-// 外部ライブラリ不要．node test.js で実行する．
+// 外部ライブラリ不要。node test.js で実行する。
 const assert = require("node:assert/strict");
-const { dayNumber, dateParts, weekday, weekdayDistance, generateQuestions, newQuestion, submitAnswer, totalScore } = require("./script.js");
+const { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, calendarWeeks } = require("./script.js");
 
-assert.equal(weekday(dayNumber(1970, 1, 1)), 3);
-assert.equal(weekday(dayNumber(2026, 12, 18)), 4);
-assert.equal(weekday(dayNumber(1900, 1, 1)), 0);
-assert.equal(weekday(dayNumber(2000, 1, 1)), 5);
-assert.equal(dayNumber(1900, 3, 1) - dayNumber(1900, 2, 1), 28);
-assert.equal(dayNumber(2000, 3, 1) - dayNumber(2000, 2, 1), 29);
-assert.equal(dayNumber(2024, 3, 1) - dayNumber(2024, 2, 1), 29);
-for (let a = 0; a < 7; a++) {
-  for (let b = 0; b < 7; b++) {
-    assert.equal(weekdayDistance(a, b), Math.min((a - b + 7) % 7, (b - a + 7) % 7));
-  }
+assert.equal(weekday(dayNumber(1970, 1, 1)), 4);
+assert.equal(weekday(dayNumber(2026, 12, 18)), 5);
+assert.equal(weekday(dayNumber(1900, 1, 1)), 1);
+assert.equal(weekday(dayNumber(2000, 1, 1)), 6);
+assert.equal(daysInMonth(1900, 2), 28);
+assert.equal(daysInMonth(2100, 2), 28);
+assert.equal(daysInMonth(2000, 2), 29);
+for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) {
+  assert.equal(weekdayDistance(a, b), Math.min((a - b + 7) % 7, (b - a + 7) % 7));
 }
 
-let tested = 0;
+let generated = 0;
 function check(config) {
-  const questions = generateQuestions(config);
-  const dates = questions.map(dateParts);
-  assert.equal(questions.length, config.count);
-  assert.equal(new Set(questions).size, config.count);
-  const { level, year, month, count } = config;
-  if (level === 1) assert(dates.every(d => d.year === year && d.month === month));
-  if (level === 2) {
-    assert(dates.every(d => d.year === year));
-    assert.equal(new Set(dates.map(d => d.month)).size, count);
-  }
-  if (level === 3 || level === 4) {
-    const span = level === 3 ? 5 : 10;
-    assert(dates.every(d => d.year >= year - span + 1 && d.year <= year));
+  const qs = generateQuestions(config);
+  const ds = qs.map(dateParts);
+  const { level, count, year, month } = config;
+  assert.equal(qs.length, count);
+  assert.equal(new Set(qs).size, count);
+  if (level === 1) assert(ds.every(d => d.year === year && d.month === month));
+  else assert.equal(new Set(ds.map(d => d.month)).size, count);
+  if (level === 2) assert(ds.every(d => d.year === year));
+  if (level >= 3) {
+    const span = [0, 0, 0, 5, 10, 28, 200][level];
+    const end = level === 6 ? 2099 : year;
+    assert(ds.every(d => d.year >= end - span + 1 && d.year <= end));
     if (level === 3 && count === 10) {
-      for (let y = year - 4; y <= year; y++) assert.equal(dates.filter(d => d.year === y).length, 2);
-    } else assert.equal(new Set(dates.map(d => d.year)).size, count);
-  }
-  if (level === 5) {
-    assert(questions.every(n => n >= dayNumber(1970, 1, 1) && n <= dayNumber(2038, 1, 19)));
-    assert.equal(new Set(dates.map(d => d.year)).size, count);
+      for (let y = end - 4; y <= end; y++) assert.equal(ds.filter(d => d.year === y).length, 2);
+    } else assert.equal(new Set(ds.map(d => d.year)).size, count);
   }
   for (let i = 1; i < count; i++) {
-    const gap = Math.abs(questions[i] - questions[i - 1]);
+    const gap = Math.abs(qs[i] - qs[i - 1]);
     if (level === 1) assert(gap >= 5);
-    if (level === 2) assert(Math.abs(dates[i].month - dates[i - 1].month) >= 2);
+    if (level === 2) assert(Math.abs(ds[i].month - ds[i - 1].month) >= 2);
     if (level === 3 || level === 4) assert(gap >= 366);
     if (level === 5) assert(gap >= 1000);
+    if (level === 6) for (let j = 0; j < i; j++) assert(Math.abs(qs[i] - qs[j]) >= 1000);
   }
-  tested++;
+  generated++;
 }
+for (const count of [2, 10]) for (let i = 0; i < 100; i++) {
+  for (const year of [1900, 2000, 2024, 2026, 2099]) {
+    for (const month of [1, 2, 4, 12]) check({ level: 1, count, year, month });
+    check({ level: 2, count, year });
+  }
+  for (const year of [1904, 2000, 2026, 2099]) check({ level: 3, count, year });
+  for (const year of [1909, 2000, 2026, 2099]) check({ level: 4, count, year });
+  for (const year of [1927, 2000, 2026, 2099]) check({ level: 5, count, year });
+  check({ level: 6, count });
+}
+assert.throws(() => generateQuestions({ level: 5, count: 10, year: 1926 }));
 
-// 境界年・閏年・通常年と各モードで繰り返し検証する．
-for (const count of [2, 10]) {
-  for (let i = 0; i < 100; i++) {
-    for (const year of [1900, 2000, 2024, 2026, 2099]) {
-      for (const month of [1, 2, 4, 12]) check({ level: 1, count, year, month });
-      check({ level: 2, count, year });
+// 全レベルのヒントを平年・閏年・世紀境界の日付で検証する。
+let hints = 0;
+function checkHint(level, n, currentYear) {
+  const { year, month, day } = dateParts(n);
+  const results = hintDates(level, n, currentYear);
+  const ds = results.map(dateParts);
+  if (level <= 4) {
+    assert.equal(results.length, 1);
+    const d = ds[0];
+    assert.equal(d.month, month);
+    if (level === 1) {
+      assert.equal(d.year, year);
+      assert(day <= 2 ? d.day === day + 2 : day - d.day >= 2 && day - d.day <= 4);
+    } else {
+      assert.equal(Math.abs(d.year - year), level - 2);
+      assert(Math.abs(d.day - day) >= 13);
     }
-    for (const year of [1904, 2000, 2026, 2099]) check({ level: 3, count, year });
-    for (const year of [1909, 2000, 2026, 2099]) check({ level: 4, count, year });
-    check({ level: 5, count });
+  } else {
+    assert.equal(results.length, 2);
+    assert.equal(new Set(ds.map(d => d.year)).size, 2);
+    assert(results.every(d => weekday(d) === weekday(n)));
+    assert(ds.every(d => d.year !== year && d.month === month));
+    if (month === 2 && day === 29) {
+      assert(ds.some(d => d.day === 29));
+      assert(ds.every(d => d.day === 28 || d.day === 29));
+    } else assert(ds.every(d => d.day === day));
+    if (level === 5) {
+      assert(ds[0].year < year);
+      if (month === 2 && day === 29) {
+        assert(ds[1].year < year);
+        const exact = ds.find(d => d.day === 29);
+        for (let y = exact.year + 1; y < year; y++) {
+          assert(daysInMonth(y, 2) !== 29 || weekday(dayNumber(y, 2, 29)) !== weekday(n));
+        }
+      } else {
+        assert(ds[1].year > year);
+        for (let y = ds[0].year + 1; y < year; y++) assert.notEqual(weekday(dayNumber(y, month, day)), weekday(n));
+        for (let y = year + 1; y < ds[1].year; y++) assert.notEqual(weekday(dayNumber(y, month, day)), weekday(n));
+      }
+    } else assert(ds.every(d => d.year < currentYear));
+  }
+  hints++;
+}
+for (const year of [1900, 1904, 1928, 1968, 1996, 2000, 2024, 2026, 2096, 2100, 2104]) {
+  for (let month = 1; month <= 12; month++) for (let day = 1; day <= daysInMonth(year, month); day++) {
+    for (let level = 1; level <= 6; level++) checkHint(level, dayNumber(year, month, day), 2026);
   }
 }
+// 56年間では不足する可能性がある将来の年にも対応する。
+for (let year = 1900; year <= 2104; year++) {
+  if (daysInMonth(year, 2) === 29) {
+    for (const current of [2026, 2099, 2100, 2104, 2120, 2130, 2150, 2200]) checkHint(6, dayNumber(year, 2, 29), current);
+  }
+}
+assert.deepEqual(hintDates(5, dayNumber(2024, 2, 29)).map(dateParts), [{year:1996,month:2,day:29},{year:2019,month:2,day:28}]);
+assert.deepEqual(hintDates(5, dayNumber(2020, 11, 22)).map(dateParts), [{year:2015,month:11,day:22},{year:2026,month:11,day:22}]);
 
-const friday = dayNumber(2026, 12, 18);
-let q = newQuestion(friday);
-assert.equal(submitAnswer(q, 0).distance, 3);
-assert.equal(submitAnswer(q, 0), null);
-assert.equal(submitAnswer(q, 1).distance, 3);
-assert.equal(submitAnswer(q, 2).score, 2);
-assert.equal(submitAnswer(q, 4), null);
-q = newQuestion(friday);
-assert.equal(submitAnswer(q, 3).distance, 1);
-assert.equal(submitAnswer(q, 4).score, 9);
-assert.equal(submitAnswer(newQuestion(friday), 4).score, 10);
-const unfinished = newQuestion(friday);
-submitAnswer(unfinished, 3);
-assert.equal(totalScore([q, unfinished, newQuestion(friday)]), 9);
-
-// 全曜日・全回答順で，得点範囲と終了条件を検証する．
-let scoreCases = 0;
-for (let correct = 0; correct < 7; correct++) {
+// すべての回答順とヒント有無で得点の範囲・計算を検証する。
+let cases = 0;
+for (const hint of [false, true]) for (let correct = 0; correct < 7; correct++) {
   for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) for (let c = 0; c < 7; c++) {
-    if (new Set([a, b, c]).size !== 3) continue;
-    const question = newQuestion(dayNumber(2026, 12, 14) + correct);
-    for (const answer of [a, b, c]) {
-      if (!question.finished) submitAnswer(question, answer);
+    if (new Set([a,b,c]).size !== 3) continue;
+    const q = newQuestion(dayNumber(2026, 12, 13) + correct);
+    startQuestion(q, 1000);
+    if (hint) {
+      assert(useHint(q, 1, 2026));
+      assert(!useHint(q, 1, 2026));
     }
-    assert(question.finished);
-    assert(question.score >= 1 && question.score <= 10);
-    assert.equal(question.score, 10 - question.answers.reduce((s, r) => s + weekdayDistance(r.day, correct), 0));
-    scoreCases++;
+    for (const r of [a,b,c]) if (!q.finished) submitAnswer(q,r,2500);
+    assert(q.finished);
+    assert.equal(q.elapsed, 1.5);
+    assert.equal(q.score, 10 - Number(hint) - q.answers.reduce((s,r) => s + weekdayDistance(r.day,correct),0));
+    assert(q.score >= (hint ? 1 : 2) && q.score <= (hint ? 9 : 10));
+    assert.equal(submitAnswer(q, correct, 9000), null);
+    assert(!useHint(q, 1, 2026));
+    assert.equal(q.elapsed, 1.5);
+    cases++;
   }
 }
-assert.throws(() => generateQuestions({ level: 3, count: 10, year: 1903 }));
-assert.throws(() => generateQuestions({ level: 4, count: 10, year: 2100 }));
-console.log(`OK: ランダム出題 ${tested} セット，得点計算 ${scoreCases} ケース，暦・途中終了・入力制約`);
+const q1 = newQuestion(dayNumber(2026, 12, 18));
+startQuestion(q1, 1000);
+assert.equal(submitAnswer(q1, 4, 3000).finished, false);
+assert.equal(submitAnswer(q1, 4, 3500), null);
+assert(useHint(q1, 1, 2026));
+assert.equal(submitAnswer(q1, 5, 5000).score, 8);
+const q2 = newQuestion(dayNumber(2026, 12, 19));
+startQuestion(q2, 20000);
+submitAnswer(q2, 6, 32500);
+const q3 = newQuestion(dayNumber(2026, 12, 20));
+startQuestion(q3, 40000);
+useHint(q3, 1, 2026);
+assert.equal(totalScore([q1,q2,q3]), 18);
+assert.deepEqual(timeStats([q1,q2,q3]), {total:16.5, average:8.25, max:12.5, min:4});
+assert.equal(formatTime(4), "4.0");
+assert.equal(formatTime(12.5), "13");
+assert.equal(formatTime(null), "—");
+assert.deepEqual(calendarWeeks(2024,2)[0], [null,null,null,null,1,2,3]);
+assert.equal(calendarWeeks(2024,2).flat().filter(Boolean).length,29);
+assert.equal(calendarWeeks(1900,2).flat().filter(Boolean).length,28);
+console.log(`OK: 出題 ${generated} セット、ヒント ${hints} ケース、得点 ${cases} ケース、時間・カレンダー・閏年`);

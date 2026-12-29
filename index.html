@@ -19,7 +19,7 @@
     <section id="mode-screen" class="panel" aria-labelledby="mode-heading">
       <div class="section-heading">
         <h2 id="mode-heading">プレイモード</h2>
-        <p>問題数と出題範囲を選んでください．</p>
+        <p>問題数と出題範囲を選んでください。</p>
       </div>
       <form id="mode-form">
         <fieldset>
@@ -36,25 +36,57 @@
             <label class="choice level-choice"><input type="radio" name="level" value="2"><span><small>レベル2</small><strong>同年内</strong></span></label>
             <label class="choice level-choice"><input type="radio" name="level" value="3"><span><small>レベル3</small><strong>5年間</strong></span></label>
             <label class="choice level-choice"><input type="radio" name="level" value="4"><span><small>レベル4</small><strong>10年間</strong></span></label>
-            <label class="choice level-choice"><input type="radio" name="level" value="5"><span><small>レベル5</small><strong>1970～2038年</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="5"><span><small>レベル5</small><strong>28年間</strong></span></label>
+            <label class="choice level-choice"><input type="radio" name="level" value="6"><span><small>レベル6</small><strong>200年間</strong></span></label>
           </div>
         </fieldset>
         <button class="primary wide" type="submit">次へ <span aria-hidden="true">→</span></button>
       </form>
+      <div class="help-actions">
+        <button id="rules-button" class="secondary" type="button">ルールを読む</button>
+        <button id="conditions-button" class="secondary" type="button">出題条件の詳細</button>
+      </div>
+    </section>
+
+    <section id="rules-screen" class="panel help-panel" hidden aria-labelledby="rules-heading">
+      <h2 id="rules-heading">ルール</h2>
+      <h3>回答方法</h3>
+      <p>表示された日付の曜日を選びます。曜日ボタンを押すか、数字キー（0〜6）で回答してください。通常モードは10問、お試しモードは2問です。</p>
+      <h3>得点</h3>
+      <p>1問10点満点です。不正解の場合は、正解の曜日との最短の差（1〜3日）だけ減点します。日曜と月曜の差は1日です。1日差なら「惜しい」、2日以上なら「残念」と表示します。</p>
+      <p>正解するか、3回不正解になると答え合わせに移ります。同じ曜日には再回答できません。「次の問題」ボタンまたはEnterキーで進みます。</p>
+      <h3>ヒント</h3>
+      <p>各問題で1回だけヒントを使用できます。使用すると1点消費するため、その問題は9点満点になります。不正解の後でも答え合わせ前なら利用でき、表示は次の問題まで残ります。</p>
+      <h3>時間と途中終了</h3>
+      <p>制限時間はありません。出題から答え合わせまでの時間を記録します。答え合わせの閲覧時間は含めません。途中終了時は未完了の問題が0点となり、満点は変わりません。</p>
+      <button class="secondary wide help-back" type="button">戻る</button>
+    </section>
+
+    <section id="conditions-screen" class="panel help-panel" hidden aria-labelledby="conditions-heading">
+      <h2 id="conditions-heading">出題条件の詳細</h2>
+      <dl class="conditions-list">
+        <dt>レベル1：同月内</dt><dd>同じ日付は出題せず、隣り合う問題は5日以上離れます。ヒントは同月の2〜4日前（1日・2日は2日後）です。</dd>
+        <dt>レベル2：同年内</dt><dd>異なる月から出題し、隣り合う問題の月番号は2以上異なります。ヒントは同じ年・月で日の数値が13以上異なる日付です。</dd>
+        <dt>レベル3：5年間</dt><dd>各年から2問ずつ（お試しは異なる2年）。月の重複はなく、隣り合う問題は366日以上離れます。ヒントは前年または翌年の同月で日の数値が13以上異なる日付です。</dd>
+        <dt>レベル4：10年間</dt><dd>異なる年・月から出題し、隣り合う問題は366日以上離れます。ヒントは2年前または2年後の同月で日の数値が13以上異なる日付です。</dd>
+        <dt>レベル5：28年間</dt><dd>異なる年・月から出題し、隣り合う問題は1000日以上離れます。ヒントは前後で最も近い同じ曜日の同月同日です。2月29日の場合は過去の2月29日と、2月28日も含めた過去の同じ曜日の日付を示します。</dd>
+        <dt>レベル6：200年間</dt><dd>1900〜2099年から異なる年・月の日付を出題し、全問題を互いに1000日以上離します。ヒントは現在の年の56年前〜1年前から、同じ曜日の同月同日を2つ選びます（出題年を除外）。2月29日は片方に2月28日を許容し、候補不足時は探索期間を延長します。</dd>
+      </dl>
+      <p>お試しモードにも各レベルの間隔・重複条件を適用します。</p>
+      <button class="secondary wide help-back" type="button">戻る</button>
     </section>
 
     <section id="range-screen" class="panel" hidden aria-labelledby="range-heading">
       <div class="section-heading">
         <p id="range-summary" class="eyebrow"></p>
         <h2 id="range-heading">出題範囲</h2>
-        <p>練習したい期間を選んでください．</p>
+        <p id="range-prompt">出題期間を選んでください。</p>
       </div>
       <form id="range-form">
         <div id="range-inputs" class="range-inputs">
           <label id="year-label">年<select id="year-select"></select></label>
           <label id="month-label">月<select id="month-select"></select></label>
         </div>
-        <p id="range-description" class="range-description"></p>
         <p id="range-error" class="error" role="alert"></p>
         <button class="primary wide" type="submit">ゲームを始める</button>
         <button id="back-button" class="secondary wide" type="button">戻る</button>
@@ -66,11 +98,12 @@
         <span id="game-summary"></span>
         <strong id="question-number"></strong>
       </div>
-      <progress id="progress" max="10" value="0" aria-label="終了した問題数"></progress>
+      <progress id="progress" max="10" value="0" aria-label="出題済みの問題数"></progress>
       <div class="stats">
         <span>累計得点 <strong id="total-score">0</strong> 点</span>
         <span>残り回答回数 <strong id="remaining">3</strong> 回</span>
       </div>
+      <p class="hint-count">ヒント使用：<span id="hint-count">0</span>回</p>
       <div class="date-board">
         <p>この日は何曜日？</p>
         <div id="question-date" class="date" aria-live="polite">
@@ -80,20 +113,24 @@
         </div>
       </div>
       <div id="weekday-buttons" class="weekday-grid" aria-label="曜日を選択">
-        <button type="button" data-day="0"><strong>月</strong><small>1</small></button>
-        <button type="button" data-day="1"><strong>火</strong><small>2</small></button>
-        <button type="button" data-day="2"><strong>水</strong><small>3</small></button>
-        <button type="button" data-day="3"><strong>木</strong><small>4</small></button>
-        <button type="button" data-day="4"><strong>金</strong><small>5</small></button>
-        <button type="button" data-day="5"><strong>土</strong><small>6</small></button>
-        <button type="button" data-day="6"><strong>日</strong><small>7</small></button>
+        <button type="button" data-day="0"><strong>日</strong><small class="weekday-en">Sun</small><small>0</small></button>
+        <button type="button" data-day="1"><strong>月</strong><small class="weekday-en">Mon</small><small>1</small></button>
+        <button type="button" data-day="2"><strong>火</strong><small class="weekday-en">Tue</small><small>2</small></button>
+        <button type="button" data-day="3"><strong>水</strong><small class="weekday-en">Wed</small><small>3</small></button>
+        <button type="button" data-day="4"><strong>木</strong><small class="weekday-en">Thu</small><small>4</small></button>
+        <button type="button" data-day="5"><strong>金</strong><small class="weekday-en">Fri</small><small>5</small></button>
+        <button type="button" data-day="6"><strong>土</strong><small class="weekday-en">Sat</small><small>6</small></button>
       </div>
       <div class="feedback-area" aria-live="polite" aria-atomic="true">
         <p id="feedback" class="feedback">曜日を選択してください</p>
         <p id="answer-detail"></p>
       </div>
       <button id="next-button" type="button" class="primary wide" hidden>次の問題 <span aria-hidden="true">→</span></button>
-      <p id="keyboard-hint" class="keyboard-hint">キーボード：1〜7で回答</p>
+      <div class="hint-area">
+        <button id="hint-button" class="secondary" type="button">ヒント</button>
+        <p id="hint-text" role="status" hidden></p>
+      </div>
+      <p id="keyboard-hint" class="keyboard-hint">キーボード：0〜6で回答</p>
       <button id="quit-button" class="quiet" type="button">途中で終了し結果画面へ</button>
     </section>
 
@@ -105,18 +142,39 @@
       <div class="score-board">
         <div><strong id="final-score">0</strong><span id="max-score"> / 100点</span></div>
         <p id="result-note"></p>
+        <p id="result-hints"></p>
       </div>
       <h3>回答履歴</h3>
       <div class="result-table-wrap">
         <table>
-          <thead><tr><th>問</th><th>日付</th><th>正解</th><th>回答履歴</th><th>得点</th></tr></thead>
+          <thead><tr><th>問</th><th>日付</th><th>正解</th><th>回答履歴</th><th>得点</th><th>時間（秒）</th><th>暦</th></tr></thead>
           <tbody id="result-rows"></tbody>
         </table>
       </div>
+      <dl class="time-summary" aria-label="所要時間の集計">
+        <div><dt>合計</dt><dd id="time-total">—</dd></div>
+        <div><dt>平均</dt><dd id="time-average">—</dd></div>
+        <div><dt>最長</dt><dd id="time-max">—</dd></div>
+        <div><dt>最短</dt><dd id="time-min">—</dd></div>
+      </dl>
       <div class="result-actions">
         <button id="replay-button" class="primary" type="button">同じ設定で再プレイ</button>
         <button id="settings-button" class="secondary" type="button">設定画面へ</button>
       </div>
+      <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-heading">
+        <h3 id="calendar-heading">カレンダー</h3>
+        <div class="calendar-nav">
+          <button class="secondary" id="year-prev" type="button" aria-label="前年">« 年</button>
+          <button class="secondary" id="month-prev" type="button" aria-label="前月">‹ 月</button>
+          <strong id="calendar-month" aria-live="polite"></strong>
+          <button class="secondary" id="month-next" type="button" aria-label="翌月">月 ›</button>
+          <button class="secondary" id="year-next" type="button" aria-label="翌年">年 »</button>
+        </div>
+        <table class="calendar-table" aria-label="月間カレンダー">
+          <thead><tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr></thead>
+          <tbody id="calendar-body"></tbody>
+        </table>
+      </section>
     </section>
     <p id="global-error" role="alert" class="error"></p>
   </main>
