@@ -238,6 +238,12 @@ function hintSummary(questions) {
   return `ヒント使用：${used}回（-${deducted}点）`;
 }
 
+// 結果画像に記載する日時は端末のローカル時刻を使用する。
+function formatScreenshotDate(date = new Date()) {
+  const pad = n => String(n).padStart(2, "0");
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} (${WEEKDAYS[date.getDay()]}) ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 // 端末の画面サイズに依存しない、高解像度の結果画像を生成する。
 // 論理座標の2倍で描画し、画像には操作ボタンやカレンダーを含めない。
 function drawResultImage(canvas, data) {
@@ -253,7 +259,7 @@ function drawResultImage(canvas, data) {
   const tableTop = showNote ? 266 : 239;
   const headHeight = 50;
   const timeTop = tableTop + headHeight + rows.length * rowHeight + 35;
-  const height = timeTop + 105 + margin;
+  const height = timeTop + 125 + margin;
   const scale = 2;
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -331,6 +337,7 @@ function drawResultImage(canvas, data) {
     const value = data.times[key] === null ? "—" : formatTime(data.times[key]) + "秒";
     text(value, x + w / 2, timeTop + 59, 24, colors.green, 700, "center", w - 12);
   });
+  text(formatScreenshotDate(data.generatedAt), width - margin, timeTop + 117, 17, colors.muted, 500, "right", inner);
   return canvas;
 }
 
@@ -345,7 +352,7 @@ function calendarWeeks(year, month) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, makeGroups, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, resultRows, hintSummary, drawResultImage, calendarWeeks };
+  module.exports = { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, makeGroups, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, resultRows, hintSummary, formatScreenshotDate, drawResultImage, calendarWeeks };
 }
 
 // ブラウザ上での画面表示と操作を担当する。
