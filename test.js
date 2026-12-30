@@ -2,7 +2,7 @@
 
 // 外部ライブラリ不要。node test.js で実行する。
 const assert = require("node:assert/strict");
-const { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, calendarWeeks } = require("./script.js");
+const { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, resultRows, hintSummary, drawResultImage, calendarWeeks } = require("./script.js");
 
 assert.equal(weekday(dayNumber(1970, 1, 1)), 4);
 assert.equal(weekday(dayNumber(2026, 12, 18)), 5);
@@ -149,9 +149,50 @@ useHint(q3, 1, 2026);
 assert.equal(totalScore([q1,q2,q3]), 18);
 assert.deepEqual(timeStats([q1,q2,q3]), {total:16.5, average:8.25, max:12.5, min:4});
 assert.equal(formatTime(4), "4.0");
-assert.equal(formatTime(12.5), "13");
+assert.equal(formatTime(12.5), "12.5");
+assert.equal(formatTime(10), "10.0");
+assert.equal(formatTime(123.456), "123.5");
 assert.equal(formatTime(null), "—");
 assert.deepEqual(calendarWeeks(2024,2)[0], [null,null,null,null,1,2,3]);
 assert.equal(calendarWeeks(2024,2).flat().filter(Boolean).length,29);
 assert.equal(calendarWeeks(1900,2).flat().filter(Boolean).length,28);
 console.log(`OK: 出題 ${generated} セット、ヒント ${hints} ケース、得点 ${cases} ケース、時間・カレンダー・閏年`);
+
+// 通常画面と撮影用画像のデータを検証する。
+const screenshotRows = resultRows([q1, q2, q3, newQuestion(dayNumber(2026, 12, 21))], true, 2);
+assert.equal(screenshotRows.length, 4);
+assert.equal(screenshotRows[0].hint, true);
+assert.equal(screenshotRows[0].score, 8);
+assert.equal(screenshotRows[2].status, "途中終了");
+assert.equal(screenshotRows[3].history, "未出題");
+assert.equal(hintSummary([q1,q2,q3]), "ヒント使用：2回（-1点）");
+
+// Canvasへの描画命令を模擬し、全10問・全情報が画像内に配置されることを検証する。
+const drawn = [];
+const ctx = {
+  scale() {}, fillRect() {}, beginPath() {}, moveTo() {}, arcTo() {}, closePath() {}, fill() {}, lineTo() {}, stroke() {},
+  measureText(value) { return { width: String(value).length * 16 }; },
+  fillText(value, x, y) { drawn.push({value, x, y, align: this.textAlign, font: this.font}); }
+};
+const canvas = { getContext: () => ctx };
+const ten = Array.from({ length: 10 }, (_, i) => ({ ...screenshotRows[0], number: i + 1, date: "2026/12/" + (i + 1) }));
+drawResultImage(canvas, { summary:"レベル1・通常モード", score:80, maxScore:100, note:"", hints:"ヒント使用：10回（-10点）", rows:ten, times:{total:125.5, average:12.55, max:15, min:8} });
+assert.equal(canvas.width, 1520);
+assert(canvas.height > 2000);
+assert(ten.every(row => drawn.some(t => t.value === row.date)));
+assert(drawn.some(t => t.value === "125.5秒"));
+assert(!drawn.some(t => t.value.includes("全問終了しました")));
+assert(drawn.some(t => t.value === "秒"));
+assert(!drawn.some(t => t.value === "時間（秒）"));
+assert(drawn.some(t => t.value === "8" && t.font.startsWith("700 ")));
+assert(!drawn.some(t => t.value === "8点"));
+assert(ten.every(row => drawn.some(t => t.value === row.date && t.align === "left")));
+assert(drawn.some(t => t.value === "回答履歴" && t.align === "left"));
+assert(drawn.some(t => t.value === "ヒント使用" && t.align === "left"));
+assert.equal(canvas.height, 2198);
+const completedHeight = canvas.height;
+drawResultImage(canvas, { summary:"レベル1・通常モード", score:8, maxScore:100, note:"途中終了（1問完了）", hints:"ヒント使用：1回（-1点）", rows:ten, times:{total:4, average:4, max:4, min:4} });
+assert(canvas.height > completedHeight);
+assert(drawn.some(t => t.value === "途中終了（1問完了）"));
+assert(drawn.every(t => t.x >= 0 && t.x <= canvas.width / 2 && t.y >= 0 && t.y <= canvas.height / 2));
+console.log("OK: バージョン2.1 結果画像・小数第一位・ヒント表記");

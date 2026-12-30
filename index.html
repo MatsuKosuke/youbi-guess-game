@@ -59,6 +59,11 @@
       <p>各問題で1回だけヒントを使用できます。使用すると1点消費するため、その問題は9点満点になります。不正解の後でも答え合わせ前なら利用でき、表示は次の問題まで残ります。</p>
       <h3>時間と途中終了</h3>
       <p>制限時間はありません。出題から答え合わせまでの時間を記録します。答え合わせの閲覧時間は含めません。途中終了時は未完了の問題が0点となり、満点は変わりません。</p>
+      <div class="game-attribution">
+        <h3>このゲームについて</h3>
+        <p>本ゲームは、制作者が作成した仕様書に基づき、ChatGPT（GPT-6.2 Sol）を用いて制作されました。</p>
+        <p><a href="https://github.com/MatsuKosuke/youbi-guess-game" target="_blank" rel="noopener noreferrer">ソースコード（GitHub）はこちら</a></p>
+      </div>
       <button class="secondary wide help-back" type="button">戻る</button>
     </section>
 
@@ -157,6 +162,7 @@
         <div><dt>最長</dt><dd id="time-max">—</dd></div>
         <div><dt>最短</dt><dd id="time-min">—</dd></div>
       </dl>
+      <button id="screenshot-button" class="secondary wide screenshot-button" type="button">スクリーンショット用の画面を表示</button>
       <div class="result-actions">
         <button id="replay-button" class="primary" type="button">同じ設定で再プレイ</button>
         <button id="settings-button" class="secondary" type="button">設定画面へ</button>
@@ -175,6 +181,12 @@
           <tbody id="calendar-body"></tbody>
         </table>
       </section>
+    </section>
+    <section id="screenshot-screen" class="screenshot-screen" hidden aria-label="スクリーンショット用の結果画像">
+      <div class="screenshot-image-wrap">
+        <img id="screenshot-image" alt="得点、全問題の回答履歴、所要時間をまとめた結果画像">
+      </div>
+      <button id="screenshot-back" class="secondary" type="button">結果画面へ戻る</button>
     </section>
     <p id="global-error" role="alert" class="error"></p>
   </main>

@@ -124,6 +124,10 @@ tr.unfinished { color: var(--muted); }
 .help-actions button { font-size: 13px; }
 .help-panel p { margin: 8px 0; }
 .help-panel h3 { margin: 20px 0 6px; }
+.game-attribution { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.game-attribution h3 { margin: 0 0 6px; font-size: 14px; }
+.game-attribution a { color: var(--green-dark); text-underline-offset: 3px; }
+.game-attribution a:focus-visible { outline: 3px solid #809b57; outline-offset: 3px; }
 .help-back { margin-top: 24px; }
 .conditions-list { margin: 20px 0; }
 .conditions-list dt { font-weight: 700; margin-top: 16px; }
@@ -166,3 +170,15 @@ tr.unfinished { color: var(--muted); }
   .calendar-nav button { padding: 5px 6px; }
   .calendar-nav strong { font-size: 14px; }
 }
+
+
+/* スクリーンショット用の画像は縦横比を保ち、表示領域に収める。 */
+.screenshot-button { margin-top: 18px; }
+.screenshot-button + .result-actions { margin-top: 10px; }
+body.screenshot-mode { overflow: hidden; }
+body.screenshot-mode .app { width: 100%; max-width: none; padding: 0; margin: 0; }
+body.screenshot-mode .site-header { display: none; }
+.screenshot-screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); }
+.screenshot-image-wrap { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+#screenshot-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+#screenshot-back { min-height: 38px; padding: 5px 16px; font-size: 13px; flex-shrink: 0; }

@@ -215,7 +215,123 @@ function timeStats(questions) {
   return { total, average: total / times.length, max: Math.max(...times), min: Math.min(...times) };
 }
 function formatTime(seconds) {
-  return seconds === null ? "—" : seconds < 10 ? seconds.toFixed(1) : seconds.toFixed(1);
+  return seconds === null ? "—" : seconds.toFixed(1);
+}
+
+// 通常の結果画面と画像で同じ結果データを使用する。
+function resultRows(questions, early, index) {
+  return questions.map((q, i) => {
+    const { year, month, day } = dateParts(q.number);
+    const answers = q.answers.map(item => WEEKDAYS[item.day] + (item.distance === 0 ? "○" : `(-${item.distance})`));
+    const status = early && i > index ? "未出題" : early && !q.finished ? "途中終了" : "";
+    let history = answers.join(" → ") || "回答なし";
+    if (status === "未出題") history = status;
+    else if (status) history += `（${status}）`;
+    return { number: i + 1, date: `${year}/${month}/${day}`, correct: WEEKDAYS[q.correct], answers, history, status,
+      score: q.finished ? q.score : 0, elapsed: q.elapsed, hint: q.hint !== null, finished: q.finished };
+  });
+}
+
+function hintSummary(questions) {
+  const used = questions.filter(q => q.hint !== null).length;
+  const deducted = questions.filter(q => q.finished && q.hint !== null).length;
+  return `ヒント使用：${used}回（-${deducted}点）`;
+}
+
+// 端末の画面サイズに依存しない、高解像度の結果画像を生成する。
+// 論理座標の2倍で描画し、画像には操作ボタンやカレンダーを含めない。
+function drawResultImage(canvas, data) {
+  const width = 760;
+  const margin = 30;
+  const inner = width - 2 * margin;
+  const rows = data.rows.map(row => {
+    const notes = [row.status === "途中終了" ? "途中終了" : "", row.hint ? "ヒント使用" : ""].filter(Boolean);
+    return { ...row, main: row.status === "未出題" ? "未出題" : row.answers.join(" → ") || "回答なし", notes };
+  });
+  const rowHeight = 64;
+  const showNote = Boolean(data.note);
+  const tableTop = showNote ? 266 : 239;
+  const headHeight = 50;
+  const timeTop = tableTop + headHeight + rows.length * rowHeight + 35;
+  const height = timeTop + 105 + margin;
+  const scale = 2;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("画像を生成できませんでした。");
+  ctx.scale(scale, scale);
+  const colors = { bg: "#edf2e5", paper: "#fffef9", ink: "#303d2b", muted: "#68745f", green: "#365829", soft: "#e7efde", line: "#dce5d3" };
+  const font = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif';
+  function rect(x, y, w, h, r, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function text(value, x, y, size, color = colors.ink, weight = 500, align = "left", maxWidth) {
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${size}px ${font}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    if (maxWidth === undefined) ctx.fillText(String(value), x, y);
+    else ctx.fillText(String(value), x, y, maxWidth);
+  }
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(0, 0, width, height);
+  rect(12, 12, width - 24, height - 24, 22, colors.paper);
+  text("曜日当てゲーム", margin, 43, 27, colors.ink, 700);
+  text(data.summary, margin, 80, 23, colors.muted, 600, "left", inner);
+  rect(margin, 106, inner, showNote ? 138 : 111, 16, colors.soft);
+  const score = String(data.score);
+  const maximum = `/ ${data.maxScore}点`;
+  ctx.font = `800 65px ${font}`;
+  const scoreWidth = ctx.measureText(score).width;
+  ctx.font = `500 29px ${font}`;
+  const maxWidth = ctx.measureText(maximum).width;
+  const scoreX = (width - scoreWidth - maxWidth - 12) / 2;
+  text(score, scoreX, 149, 65, colors.green, 800);
+  text(maximum, scoreX + scoreWidth + 12, 161, 29, colors.muted);
+  if (showNote) text(data.note, width / 2, 195, 21, colors.muted, 500, "center", inner - 16);
+  text(data.hints, width / 2, showNote ? 222 : 195, 21, colors.muted, 500, "center", inner - 16);
+
+  // すべての列を固定幅で描画し、横スクロールによる欠落を防ぐ。
+  const columns = [
+    { label: "問", left: 30, width: 38 }, { label: "日付", left: 68, width: 153, align: "left" },
+    { label: "正解", left: 221, width: 57 }, { label: "回答履歴", left: 278, width: 298, align: "left" },
+    { label: "得点", left: 576, width: 69 }, { label: "秒", left: 645, width: 85 }
+  ];
+  rect(margin, tableTop, inner, headHeight, 8, colors.soft);
+  const columnX = col => col.align === "left" ? col.left + 6 : col.left + col.width / 2;
+  columns.forEach(col => text(col.label, columnX(col), tableTop + headHeight / 2, 19, colors.muted, 700, col.align || "center", col.width - 12));
+  rows.forEach((row, i) => {
+    const top = tableTop + headHeight + i * rowHeight;
+    const mid = top + rowHeight / 2;
+    if (i % 2 === 1) rect(margin, top, inner, rowHeight, 0, "#f7f9f1");
+    const color = row.finished ? colors.ink : colors.muted;
+    const values = [row.number, row.date, row.correct, row.main, row.score, formatTime(row.elapsed)];
+    columns.forEach((col, j) => {
+      const y = j === 3 && row.notes.length ? mid - 11 : mid;
+      text(values[j], columnX(col), y, j === 3 ? 21 : 23, color, j === 4 ? 700 : 500, col.align || "center", col.width - 12);
+    });
+    if (row.notes.length) text(row.notes.join("・"), columnX(columns[3]), mid + 14, 17, colors.muted, 500, "left", columns[3].width - 12);
+    ctx.strokeStyle = colors.line;
+    ctx.beginPath(); ctx.moveTo(margin, top + rowHeight); ctx.lineTo(width - margin, top + rowHeight); ctx.stroke();
+  });
+  text("所要時間", margin, timeTop - 12, 23, colors.ink, 700);
+  ["total", "average", "max", "min"].forEach((key, i) => {
+    const w = (inner - 3 * 10) / 4;
+    const x = margin + i * (w + 10);
+    rect(x, timeTop + 8, w, 79, 11, colors.soft);
+    text(["合計", "平均", "最長", "最短"][i], x + w / 2, timeTop + 29, 19, colors.muted, 500, "center");
+    const value = data.times[key] === null ? "—" : formatTime(data.times[key]) + "秒";
+    text(value, x + w / 2, timeTop + 59, 24, colors.green, 700, "center", w - 12);
+  });
+  return canvas;
 }
 
 // 日曜始まりの月間カレンダーを作成する。
@@ -229,7 +345,7 @@ function calendarWeeks(year, month) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, makeGroups, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, calendarWeeks };
+  module.exports = { dayNumber, dateParts, weekday, weekdayDistance, daysInMonth, makeGroups, generateQuestions, hintDates, newQuestion, startQuestion, useHint, submitAnswer, totalScore, timeStats, formatTime, resultRows, hintSummary, drawResultImage, calendarWeeks };
 }
 
 // ブラウザ上での画面表示と操作を担当する。
@@ -237,12 +353,13 @@ if (typeof document !== "undefined") initializeGame();
 
 function initializeGame() {
   const $ = id => document.getElementById(id);
-  const screens = ["mode-screen", "range-screen", "game-screen", "result-screen", "rules-screen", "conditions-screen"];
+  const screens = ["mode-screen", "range-screen", "game-screen", "result-screen", "rules-screen", "conditions-screen", "screenshot-screen"];
   const buttons = [...document.querySelectorAll("#weekday-buttons button")];
   const state = { screen: "mode-screen", config: null, questions: [], index: 0, endedEarly: false, calendar: null };
 
   function showScreen(id) {
     state.screen = id;
+    document.body.classList.toggle("screenshot-mode", id === "screenshot-screen");
     screens.forEach(name => { $(name).hidden = name !== id; });
     $("global-error").textContent = "";
     window.scrollTo(0, 0);
@@ -390,10 +507,9 @@ function initializeGame() {
     $("final-score").textContent = totalScore(state.questions);
     $("max-score").textContent = ` / ${state.config.count * 10}点`;
     const completed = state.questions.filter(q => q.finished).length;
-    $("result-note").textContent = early ? `途中終了（${completed}問完了）` : "全問終了しました。";
-    const hintCount = state.questions.filter(q => q.hint !== null).length;
-    const deducted = state.questions.filter(q => q.finished && q.hint !== null).length;
-    $("result-hints").textContent = `ヒント使用：${hintCount}回（-${deducted}点）`;
+    $("result-note").textContent = early ? `途中終了（${completed}問完了）` : "";
+    $("result-note").hidden = !early;
+    $("result-hints").textContent = hintSummary(state.questions);
     const stats = timeStats(state.questions);
     for (const key of ["total", "average", "max", "min"]) {
       $("time-" + key).textContent = stats[key] === null ? "—" : formatTime(stats[key]) + "秒";
@@ -401,20 +517,16 @@ function initializeGame() {
     state.calendar = null;
     $("calendar-panel").hidden = true;
     $("result-rows").replaceChildren();
-    state.questions.forEach((q, i) => {
-      const { year, month, day } = dateParts(q.number);
-      const history = q.answers.map(item => WEEKDAYS[item.day] + (item.distance === 0 ? "○" : `(-${item.distance})`)).join(" → ");
-      let shownHistory = history || "回答なし";
-      if (early && i > state.index) shownHistory = "未出題";
-      else if (early && !q.finished) shownHistory += "（途中終了）";
+    resultRows(state.questions, early, state.index).forEach((item, i) => {
+      const q = state.questions[i];
       const row = document.createElement("tr");
-      if (!q.finished) row.className = "unfinished";
-      [i + 1, `${year}/${month}/${day}`, WEEKDAYS[q.correct], shownHistory, `${q.finished ? q.score : 0}点`, formatTime(q.elapsed)].forEach(value => {
+      if (!item.finished) row.className = "unfinished";
+      [item.number, item.date, item.correct, item.history, `${item.score}点`, formatTime(item.elapsed)].forEach(value => {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);
       });
-      if (q.hint !== null) {
+      if (item.hint) {
         const label = document.createElement("span");
         label.className = "hint-used-label";
         label.textContent = "ヒント使用";
@@ -432,6 +544,27 @@ function initializeGame() {
       $("result-rows").append(row);
     });
     showScreen("result-screen");
+  }
+
+  function showResultScreenshot() {
+    if (state.screen !== "result-screen") return;
+    try {
+      const canvas = document.createElement("canvas");
+      drawResultImage(canvas, {
+        summary: `${summary(state.config)}　${rangeText(state.config)}`,
+        score: totalScore(state.questions),
+        maxScore: state.config.count * 10,
+        note: $("result-note").textContent,
+        hints: hintSummary(state.questions),
+        rows: resultRows(state.questions, state.endedEarly, state.index),
+        times: timeStats(state.questions)
+      });
+      $("screenshot-image").src = canvas.toDataURL("image/png");
+      showScreen("screenshot-screen");
+      $("screenshot-back").focus({ preventScroll: true });
+    } catch (error) {
+      $("global-error").textContent = "結果画像を生成できませんでした。";
+    }
   }
 
   function openCalendar(q, button) {
@@ -504,9 +637,19 @@ function initializeGame() {
   $("quit-button").addEventListener("click", () => {
     if (window.confirm("途中で終了しますか？未完了の問題は0点になります。")) finish(true);
   });
+  $("screenshot-button").addEventListener("click", showResultScreenshot);
+  $("screenshot-back").addEventListener("click", () => {
+    showScreen("result-screen");
+    $("screenshot-button").focus({ preventScroll: true });
+  });
   $("replay-button").addEventListener("click", () => startGame(state.config));
   $("settings-button").addEventListener("click", () => showScreen("mode-screen"));
   document.addEventListener("keydown", event => {
+    if (state.screen === "screenshot-screen" && event.key === "Escape") {
+      event.preventDefault();
+      $("screenshot-back").click();
+      return;
+    }
     if (state.screen !== "game-screen" || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (/^[0-7]$/.test(event.key)) {
       event.preventDefault();
